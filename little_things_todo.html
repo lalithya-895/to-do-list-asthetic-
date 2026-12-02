@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Little Things ✿ — To-Do List</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap');
+    :root { --ink:#51465a; --muted:#9a8da2; --pink:#f3a9c2; --lav:#d9cafa; --paper:#fffdfd; }
+    * { box-sizing:border-box; }
+    body {
+      margin:0; min-height:100vh; padding:32px 16px; display:grid; place-items:center;
+      color:var(--ink); font-family:'DM Sans',sans-serif;
+      background:radial-gradient(circle at 12% 15%,#ffe4ed 0,transparent 28%),
+                 radial-gradient(circle at 88% 80%,#e8e0ff 0,transparent 30%),#fff8f7;
+    }
+    .card {
+      width:min(100%,490px); background:rgba(255,255,255,.9); border:1px solid #f6e8ee;
+      border-radius:28px; padding:30px; box-shadow:0 18px 55px rgba(117,83,112,.12);
+    }
+    .top { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+    .tiny { color:#bd91aa; font-size:12px; font-weight:700; letter-spacing:2px; text-transform:uppercase; }
+    .flower { font-size:30px; }
+    h1 { font:700 clamp(28px,7vw,36px) 'Quicksand',sans-serif; margin:10px 0 4px; letter-spacing:-1px; }
+    .subtitle { color:var(--muted); margin:0 0 22px; font-size:14px; }
+    .date { color:#b18da7; font-size:13px; margin-bottom:18px; }
+    form { display:flex; gap:9px; margin-bottom:18px; }
+    input {
+      min-width:0; flex:1; border:1.5px solid #f0e3eb; border-radius:14px; padding:13px 14px;
+      outline:none; color:var(--ink); background:#fffafb; font:inherit;
+    }
+    input:focus { border-color:#e7a9c2; box-shadow:0 0 0 3px #fcebf2; }
+    input::placeholder { color:#c2b5c0; }
+    button { border:0; cursor:pointer; font:600 14px 'DM Sans',sans-serif; transition:.18s ease; }
+    .add { background:#e9b1c8; color:#fff; border-radius:14px; padding:0 18px; }
+    .add:hover { background:#df9fba; transform:translateY(-1px); }
+    .filters { display:flex; gap:8px; margin:4px 0 14px; }
+    .filter { background:#faf4f7; color:#a18d9c; padding:7px 12px; border-radius:99px; font-size:12px; }
+    .filter.active { background:#f8e2eb; color:#9d5f7d; }
+    ul { list-style:none; padding:0; margin:0; }
+    li {
+      display:flex; align-items:center; gap:11px; padding:13px 12px; margin:8px 0;
+      border:1px solid #f4edf1; border-radius:15px; background:#fff;
+      animation:pop .2s ease;
+    }
+    @keyframes pop { from {opacity:0; transform:translateY(5px)} to {opacity:1; transform:none} }
+    .check {
+      flex:0 0 21px; width:21px; height:21px; border:1.7px solid #e5b4c8; border-radius:50%;
+      background:white; color:white; display:grid; place-items:center; font-size:12px; padding:0;
+    }
+    li.done .check { background:#d8c8ef; border-color:#d8c8ef; }
+    .task { flex:1; overflow-wrap:anywhere; font-size:14px; }
+    li.done .task { color:#b9aeb9; text-decoration:line-through; }
+    .delete { background:transparent; color:#c5b5c1; font-size:18px; padding:2px 5px; }
+    .delete:hover { color:#d77f9f; }
+    .empty { text-align:center; color:#b6a6b2; padding:30px 10px 24px; font-size:14px; }
+    .empty span { display:block; font-size:30px; margin-bottom:8px; }
+    .bottom { display:flex; justify-content:space-between; align-items:center; border-top:1px solid #f3eaf0; padding-top:17px; margin-top:17px; color:#aa9aa7; font-size:12px; }
+    .clear { background:transparent; color:#b1849d; font-size:12px; padding:4px; }
+    .clear:hover { color:#945b79; }
+    .footer { text-align:center; color:#c0aeba; font-size:11px; margin-top:20px; }
+    @media(max-width:420px) { .card{padding:23px 18px} .add{padding:0 14px} }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="top"><span class="tiny">a little space for you</span><span class="flower">🌷</span></div>
+    <h1>Little things to do</h1>
+    <p class="subtitle">One step at a time. You've got this! ♡</p>
+    <div class="date" id="today"></div>
+    <form id="taskForm">
+      <input id="taskInput" type="text" placeholder="What would you like to do?" maxlength="120" autocomplete="off" aria-label="New task">
+      <button class="add" type="submit">＋ Add</button>
+    </form>
+    <div class="filters" aria-label="Filter tasks">
+      <button class="filter active" data-filter="all">All</button>
+      <button class="filter" data-filter="active">To do</button>
+      <button class="filter" data-filter="done">Done</button>
+    </div>
+    <ul id="taskList"></ul>
+    <div class="bottom">
+      <span id="count">0 things left</span>
+      <button class="clear" id="clearDone">Clear completed</button>
+    </div>
+    <div class="footer">made with a little love ✿</div>
+  </main>
+<script>
+  const KEY = 'little-things-todos-v1';
+  let tasks = JSON.parse(localStorage.getItem(KEY) || '[]');
+  let filter = 'all';
+  const list = document.getElementById('taskList');
+  const input = document.getElementById('taskInput');
+  const count = document.getElementById('count');
+
+  document.getElementById('today').textContent = new Intl.DateTimeFormat(undefined, {
+    weekday:'long', month:'long', day:'numeric'
+  }).format(new Date());
+
+  function save() { localStorage.setItem(KEY, JSON.stringify(tasks)); }
+  function render() {
+    list.innerHTML = '';
+    const shown = tasks.filter(t => filter === 'all' || (filter === 'done' ? t.done : !t.done));
+    if (!shown.length) {
+      const empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.innerHTML = '<span>☁️</span>' + (tasks.length ? 'Nothing here right now. Enjoy the calm!' : 'Your little list is empty.<br> Add something you want to get done!');
+      list.appendChild(empty);
+    } else {
+      shown.forEach(task => {
+        const li = document.createElement('li');
+        if (task.done) li.classList.add('done');
+        const check = document.createElement('button');
+        check.className = 'check'; check.type = 'button';
+        check.setAttribute('aria-label', task.done ? 'Mark as not done' : 'Mark as done');
+        check.textContent = task.done ? '✓' : '';
+        check.addEventListener('click', () => {
+          task.done = !task.done; save(); render();
+        });
+        const text = document.createElement('span');
+        text.className = 'task'; text.textContent = task.text;
+        const del = document.createElement('button');
+        del.className = 'delete'; del.type = 'button'; del.textContent = '×';
+        del.setAttribute('aria-label', 'Delete task');
+        del.addEventListener('click', () => {
+          tasks = tasks.filter(t => t.id !== task.id); save(); render();
+        });
+        li.append(check, text, del); list.appendChild(li);
+      });
+    }
+    const left = tasks.filter(t => !t.done).length;
+    count.textContent = `${left} ${left === 1 ? 'thing' : 'things'} left`;
+    document.querySelectorAll('.filter').forEach(b => b.classList.toggle('active', b.dataset.filter === filter));
+  }
+  document.getElementById('taskForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (!text) { input.focus(); return; }
+    tasks.unshift({id: Date.now() + Math.random(), text, done:false});
+    save(); input.value = ''; render(); input.focus();
+  });
+  document.querySelectorAll('.filter').forEach(b => b.addEventListener('click', () => {
+    filter = b.dataset.filter; render();
+  }));
+  document.getElementById('clearDone').addEventListener('click', () => {
+    tasks = tasks.filter(t => !t.done); save(); render();
+  });
+  render();
+</script>
+</body>
+</html>
